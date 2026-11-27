@@ -6,11 +6,29 @@ import joblib
 import numpy as np
 import pandas as pd
 from scipy.fft import rfft
+from scipy.signal import butter, filtfilt
 from flask import Flask, request, jsonify, render_template_string
-from step2_preprocess_features import lowpass_filter, compute_curvature, FS, WINDOW_SEC, OVERLAP
 
 app = Flask(__name__)
 
+# --- SIGNAL PROCESSING & CONSTANTS (SELF-CONTAINED) ---
+FS = 20.0
+WINDOW_SEC = 3.0
+OVERLAP = 0.5
+
+def lowpass_filter(data, cutoff=3.0, fs=FS, order=4):
+    nyq = 0.5 * fs
+    b, a = butter(order, cutoff / nyq, btype="low")
+    return filtfilt(b, a, data, axis=0)
+
+def compute_curvature(df):
+    course_rad = np.deg2rad(df["course"].values)
+    dcourse = np.unwrap(course_rad)
+    yaw_gps = np.gradient(dcourse) * FS
+    speed_ms = np.maximum(df["speed_kmh"].values / 3.6, 1.0)
+    return np.clip(np.abs(yaw_gps) / speed_ms, 0.0, 0.5)
+
+# --- MODEL & STATE SETUP ---
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH = os.path.join(BASE_DIR, "context_rf_model.joblib")
 DEMO_DIR = os.path.join(BASE_DIR, "motorola_demo")
@@ -109,7 +127,6 @@ HTML_TEMPLATE = """
       </div>
     </div>
 
-    <!-- REAL-TIME KINEMATICS: TIME, SPEED, BRAKING, ACCEL, CORNERING -->
     <div class="card">
       <div class="sec-title">Live Vehicle Telemetry</div>
       <div class="grid-3">
@@ -140,7 +157,6 @@ HTML_TEMPLATE = """
       </div>
     </div>
 
-    <!-- 4 UNSAFE EVENT COUNTERS -->
     <div class="card">
       <div class="sec-title">Detected Unsafe Events (Session Count)</div>
       <div class="grid-4">
@@ -156,7 +172,6 @@ HTML_TEMPLATE = """
       <p id="sensorStatus" style="font-size:0.72rem; color:#94a3b8; text-align:center; margin:6px 0 0;">Tap <b>Phone Sensors</b> to stream live IMU & GPS, or <b>Live Demo Drive</b>.</p>
     </div>
 
-    <!-- LIVE EVENT TIMELINE LOG -->
     <div class="card">
       <div class="sec-title">Live Event & Danger Log</div>
       <div class="log-list" id="liveLog">
@@ -320,7 +335,7 @@ async function sendWindow() {
     if (sampleCount > 0) {
       document.getElementById('sensorStatus').textContent = `Live Hardware Active • ${sampleCount} IMU samples/window • GPS Locked`;
     } else {
-      document.getElementById('sensorStatus').textContent = "0 IMU samples — ensure HTTPS or location permission is granted";
+      document.getElementById('sensorStatus').textContent = "0 IMU samples — ensure location/motion permission is granted";
     }
   }
 
@@ -654,7 +669,7 @@ def analyze_server_demo():
     gyro_matches = glob.glob(os.path.join(DEMO_DIR, "**", "Gyroscope.csv"), recursive=True)
     loc_matches = glob.glob(os.path.join(DEMO_DIR, "**", "Location.csv"), recursive=True)
     if not (acc_matches and gyro_matches and loc_matches):
-        return jsonify({"error": f"Could not find Phyphox CSVs inside {DEMO_DIR}. Use the ZIP upload below."})
+        return jsonify({"error": f"No sample folder found on server. Upload your Phyphox .zip file below."})
     acc = pd.read_csv(max(acc_matches, key=os.path.getmtime))
     gyro = pd.read_csv(max(gyro_matches, key=os.path.getmtime))
     loc = pd.read_csv(max(loc_matches, key=os.path.getmtime))
