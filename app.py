@@ -69,22 +69,23 @@ HTML_TEMPLATE = """
     .tab-btn { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #1e293b; color: #cbd5e1; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
     .tab-btn.active { background: #0284c7; color: white; }
     .card { background: #1e293b; border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
-    .sec-title { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #38bdf8; letter-spacing: 0.05em; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+    .sec-title { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #38bdf8; letter-spacing: 0.05em; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .top-score-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .score-ring { width: 112px; height: 112px; flex-shrink: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 8px solid #22c55e; transition: border-color 0.3s; }
     .score-val { font-size: 2.05rem; font-weight: 800; line-height: 1; }
     .score-lbl { font-size: 0.64rem; color: #94a3b8; margin-top: 3px; text-transform: uppercase; }
     .score-meta { flex: 1; }
-    .badge { display: inline-block; padding: 5px 10px; border-radius: 16px; font-weight: 700; font-size: 0.78rem; }
+    .badge { display: inline-block; padding: 5px 10px; border-radius: 16px; font-weight: 700; font-size: 0.76rem; }
     .safe { background: rgba(34,197,94,0.2); color: #4ade80; }
     .emg  { background: rgba(245,158,11,0.2); color: #fbbf24; }
     .agg  { background: rgba(239,68,68,0.2); color: #f87171; }
+    .spec { background: rgba(56,189,248,0.2); color: #38bdf8; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .stat-box { background: #0f172a; padding: 8px 6px; border-radius: 10px; text-align: center; border: 1px solid #334155; }
-    .stat-num { font-size: 1.02rem; font-weight: 800; color: #f8fafc; }
-    .stat-name { font-size: 0.64rem; color: #94a3b8; margin-top: 2px; }
+    .stat-num { font-size: 1.0rem; font-weight: 800; color: #f8fafc; }
+    .stat-name { font-size: 0.63rem; color: #94a3b8; margin-top: 2px; }
     .ev-box { background: #0f172a; padding: 8px 4px; border-radius: 10px; text-align: center; border-bottom: 3px solid #38bdf8; }
     .ev-num { font-size: 1.12rem; font-weight: 800; color: #fbbf24; }
     .ev-lbl { font-size: 0.61rem; color: #cbd5e1; margin-top: 2px; }
@@ -106,7 +107,7 @@ HTML_TEMPLATE = """
 <body>
   <div class="header">
     <h2>SmartDrive Multimodal Telemetry & Iris AI</h2>
-    <p>IMU + GPS Context Classifier & Front-Camera Eye/Iris Monitor</p>
+    <p>IMU + GPS Context Classifier & Eyewear-Adaptive Iris Monitor</p>
   </div>
 
   <div class="tabs">
@@ -131,32 +132,36 @@ HTML_TEMPLATE = """
       </div>
     </div>
 
-    <!-- FRONT-CAMERA IRIS & DROWSINESS MODULE -->
+    <!-- FRONT-CAMERA IRIS, SPECS & DROWSINESS MODULE -->
     <div class="card">
       <div class="sec-title">
-        <span>Front-Camera Iris & Drowsiness Monitor</span>
-        <span id="eyeBadge" class="badge safe" style="font-size:0.68rem; padding:2px 8px;">CAMERA OFF</span>
+        <span>Front-Camera Iris & Specs AI</span>
+        <span id="eyeBadge" class="badge safe" style="font-size:0.66rem; padding:2px 8px;">CAMERA OFF</span>
       </div>
       <div id="camContainer" class="cam-wrap hidden">
         <video id="driverVideo" autoplay playsinline muted></video>
         <canvas id="irisCanvas"></canvas>
       </div>
-      <div class="grid-3">
+      <div class="grid-4">
+        <div class="stat-box">
+          <div class="stat-num" id="specsVal">--</div>
+          <div class="stat-name">Eyewear</div>
+        </div>
         <div class="stat-box">
           <div class="stat-num" id="earVal">--</div>
-          <div class="stat-name">Eye Open (EAR)</div>
+          <div class="stat-name">Eye Open</div>
         </div>
         <div class="stat-box">
           <div class="stat-num" id="perclosVal">0%</div>
-          <div class="stat-name">PERCLOS (30s)</div>
+          <div class="stat-name">PERCLOS</div>
         </div>
         <div class="stat-box">
           <div class="stat-num" id="irisVelVal">--</div>
-          <div class="stat-name">Iris Gaze Vel</div>
+          <div class="stat-name">Iris Vel</div>
         </div>
       </div>
-      <button class="btn-cam" id="camBtn" onclick="toggleCamera()">Camera Only (Test Iris)</button>
-      <p id="camStatus" style="font-size:0.71rem; color:#94a3b8; text-align:center; margin:6px 0 0;">Tapping <b>Phone Sensors</b> starts IMU + GPS + Iris Camera together.</p>
+      <button class="btn-cam" id="camBtn" onclick="toggleCamera()">Camera Only (Test Iris & Specs)</button>
+      <p id="camStatus" style="font-size:0.71rem; color:#94a3b8; text-align:center; margin:6px 0 0;">Auto-detects eyeglasses/specs & calibrates eye baseline in 3 seconds.</p>
     </div>
 
     <div class="card">
@@ -268,7 +273,7 @@ let gpsData = { lat: 12.3112, lon: 76.6134, speed_kmh: 0, course: 0 };
 let intervalId = null, timerId = null, watchId = null;
 let startTime = 0;
 
-// --- MEDIAPIPE IRIS & DROWSINESS STATE ---
+// --- MEDIAPIPE IRIS, SPECS & DROWSINESS STATE ---
 let faceLandmarker = null;
 let camActive = false;
 let camStream = null;
@@ -279,9 +284,20 @@ let prevIrisTime = 0;
 let lastSpokenAlert = 0;
 let lastVideoTime = -1;
 
+// Adaptive baseline for eyeglasses/specs wearers
+let calibEARs = [];
+let baselineEAR = 0.29;
+let specsScores = [];
+let hasSpecs = false;
+
+// Offscreen canvas for pixel-level nose-bridge & lens-frame edge detection
+const probeCanvas = document.createElement('canvas');
+const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+
 let eyeTelemetry = {
   camera_active: false,
   eye_state: "OFF",
+  has_specs: false,
   ear: 0.30,
   perclos: 0.0,
   iris_velocity: 0.0,
@@ -323,26 +339,72 @@ function computeEAR(lm, idx) {
   return (v1 + v2) / (2.0 * h);
 }
 
+// Detect eyeglasses/specs via nose-bridge frame contrast + lens reflection variance
+function detectEyeglasses(video, lm) {
+  try {
+    const w = 160;
+    const h = Math.max(90, Math.round((video.videoHeight / video.videoWidth) * w));
+    probeCanvas.width = w;
+    probeCanvas.height = h;
+    probeCtx.drawImage(video, 0, 0, w, h);
+
+    // Nose bridge landmark 168 & between eyes (6, 197)
+    const nb = lm[168];
+    const cx = Math.floor(nb.x * w);
+    const cy = Math.floor(nb.y * h);
+    const rx = Math.max(4, Math.floor(dist2D(lm[133], lm[362]) * w * 0.45));
+    const ry = Math.max(4, Math.floor(rx * 0.7));
+
+    const x0 = Math.max(1, cx - rx);
+    const y0 = Math.max(1, cy - ry);
+    const bw = Math.min(w - x0 - 1, rx * 2);
+    const bh = Math.min(h - y0 - 1, ry * 2);
+    if (bw < 4 || bh < 4) return false;
+
+    const img = probeCtx.getImageData(x0, y0, bw, bh).data;
+    let edgeSum = 0;
+    let count = 0;
+    for (let y = 1; y < bh - 1; y++) {
+      for (let x = 1; x < bw - 1; x++) {
+        const idx = (y * bw + x) * 4;
+        const idxUp = ((y - 1) * bw + x) * 4;
+        const idxDn = ((y + 1) * bw + x) * 4;
+        const lumUp = 0.299*img[idxUp] + 0.587*img[idxUp+1] + 0.114*img[idxUp+2];
+        const lumDn = 0.299*img[idxDn] + 0.587*img[idxDn+1] + 0.114*img[idxDn+2];
+        // Horizontal frame edge across the nose bridge produces strong vertical luminance gradient
+        edgeSum += Math.abs(lumDn - lumUp);
+        count++;
+      }
+    }
+    const meanGrad = edgeSum / Math.max(count, 1);
+    specsScores.push(meanGrad > 14.5 ? 1 : 0);
+    if (specsScores.length > 25) specsScores.shift();
+    const vote = specsScores.reduce((a, b) => a + b, 0) / specsScores.length;
+    return vote >= 0.45;
+  } catch (e) {
+    return hasSpecs;
+  }
+}
+
 async function initFaceLandmarker() {
   if (faceLandmarker) return faceLandmarker;
-  document.getElementById('camStatus').textContent = "Loading 478-Point Iris AI Model...";
+  document.getElementById('camStatus').textContent = "Loading 478-Point Iris & Blendshape AI...";
   const mp = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
   const vision = await mp.FilesetResolver.forVisionTasks(
     "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
   );
   const modelUrl = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+  const opts = {
+    baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
+    outputFaceBlendshapes: true,
+    runningMode: "VIDEO",
+    numFaces: 1
+  };
   try {
-    faceLandmarker = await mp.FaceLandmarker.createFromOptions(vision, {
-      baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
-      runningMode: "VIDEO",
-      numFaces: 1
-    });
+    faceLandmarker = await mp.FaceLandmarker.createFromOptions(vision, opts);
   } catch (gpuErr) {
-    faceLandmarker = await mp.FaceLandmarker.createFromOptions(vision, {
-      baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
-      runningMode: "VIDEO",
-      numFaces: 1
-    });
+    opts.baseOptions.delegate = "CPU";
+    faceLandmarker = await mp.FaceLandmarker.createFromOptions(vision, opts);
   }
   return faceLandmarker;
 }
@@ -371,12 +433,15 @@ async function startCameraOnly() {
     closedHistory = [];
     continuousClosedStart = null;
     prevIrisPos = null;
+    calibEARs = [];
+    baselineEAR = 0.29;
+    specsScores = [];
 
     wrap.classList.remove('hidden');
     btn.textContent = "Stop Driver Iris Camera";
     btn.classList.add("btn-stop");
-    document.getElementById('eyeBadge').textContent = "SCANNING IRIS...";
-    document.getElementById('camStatus').textContent = "Iris tracking active — keep face inside frame.";
+    document.getElementById('eyeBadge').textContent = "CALIBRATING 3s...";
+    document.getElementById('camStatus').textContent = "Keep eyes open 3s to calibrate eyewear/specs baseline...";
 
     requestAnimationFrame(processIrisFrame);
   } catch (err) {
@@ -393,10 +458,11 @@ function stopCameraOnly() {
   eyeTelemetry.eye_state = "OFF";
   if (camStream) camStream.getTracks().forEach(t => t.stop());
   wrap.classList.add('hidden');
-  btn.textContent = "Camera Only (Test Iris)";
+  btn.textContent = "Camera Only (Test Iris & Specs)";
   btn.classList.remove("btn-stop");
   document.getElementById('eyeBadge').textContent = "CAMERA OFF";
   document.getElementById('eyeBadge').className = "badge safe";
+  document.getElementById('specsVal').textContent = "--";
   document.getElementById('earVal').textContent = "--";
   document.getElementById('perclosVal').textContent = "0%";
   document.getElementById('irisVelVal').textContent = "--";
@@ -445,7 +511,34 @@ function processIrisFrame() {
         const rightEAR = computeEAR(lm, [362, 385, 387, 263, 373, 380]);
         const ear = (leftEAR + rightEAR) / 2.0;
 
-        // Use dedicated MediaPipe iris center landmarks (468 & 473) with eyelid midpoint fallback
+        // Detect specs/eyeglasses
+        hasSpecs = detectEyeglasses(video, lm);
+        document.getElementById('specsVal').textContent = hasSpecs ? "SPECS ON" : "NO SPECS";
+        document.getElementById('specsVal').style.color = hasSpecs ? "#38bdf8" : "#cbd5e1";
+
+        // Extract neural blink probability from MediaPipe Blendshapes (robust with glasses!)
+        let neuralBlink = 0.0;
+        if (res.faceBlendshapes && res.faceBlendshapes.length > 0) {
+          const cats = res.faceBlendshapes[0].categories;
+          let bL = 0, bR = 0;
+          for (let c of cats) {
+            if (c.categoryName === "eyeBlinkLeft") bL = c.score;
+            if (c.categoryName === "eyeBlinkRight") bR = c.score;
+          }
+          neuralBlink = (bL + bR) * 0.5;
+        }
+
+        // 3-second adaptive baseline calibration (first 45 open-eye frames)
+        if (calibEARs.length < 45 && neuralBlink < 0.45 && ear > 0.16) {
+          calibEARs.push(ear);
+          baselineEAR = calibEARs.reduce((a, b) => a + b, 0) / calibEARs.length;
+        }
+
+        // Adaptive threshold: specs wearers get a slightly lower EAR cutoff + neural blendshape confirmation
+        const earThresh = Math.max(0.155, baselineEAR * (hasSpecs ? 0.68 : 0.72));
+        const isClosed = (neuralBlink > 0.58) || (ear < earThresh && neuralBlink > 0.35);
+
+        // Iris center landmarks (468 & 473)
         const lIris = (lm.length > 473) ? lm[468] : { x: (lm[159].x + lm[145].x)*0.5, y: (lm[159].y + lm[145].y)*0.5 };
         const rIris = (lm.length > 473) ? lm[473] : { x: (lm[386].x + lm[374].x)*0.5, y: (lm[386].y + lm[374].y)*0.5 };
 
@@ -463,8 +556,7 @@ function processIrisFrame() {
         prevIrisPos = irisMid;
         prevIrisTime = nowMs;
 
-        // Eye closure & 30s PERCLOS window
-        const isClosed = ear < 0.22;
+        // 30s PERCLOS window
         const nowSec = Date.now() / 1000.0;
         closedHistory.push({ t: nowSec, closed: isClosed ? 1 : 0 });
         closedHistory = closedHistory.filter(item => nowSec - item.t <= 30.0);
@@ -481,7 +573,7 @@ function processIrisFrame() {
         if (closedDur >= 1.5 || perclos >= 0.35) {
           eyeState = "SLEEPING";
           speakAlert("Wake up! Driver sleeping detected!");
-        } else if (perclos >= 0.16 || (irisVel < 0.035 && ear < 0.24)) {
+        } else if (perclos >= 0.16 || (irisVel < 0.03 && ear < baselineEAR * 0.80)) {
           eyeState = "DROWSY";
           speakAlert("Drowsiness warning. Please stay alert.");
         }
@@ -489,6 +581,7 @@ function processIrisFrame() {
         eyeTelemetry = {
           camera_active: true,
           eye_state: eyeState,
+          has_specs: hasSpecs,
           ear: ear,
           perclos: perclos,
           iris_velocity: irisVel,
@@ -498,14 +591,15 @@ function processIrisFrame() {
         document.getElementById('earVal').textContent = ear.toFixed(2);
         document.getElementById('perclosVal').textContent = Math.round(perclos * 100) + "%";
         document.getElementById('irisVelVal').textContent = irisVel.toFixed(2);
-        document.getElementById('camStatus').textContent = `Iris Locked • Closed: ${closedDur.toFixed(1)}s`;
+        const modeTxt = hasSpecs ? "Specs Mode Calibrated" : "Standard Eye Mode";
+        document.getElementById('camStatus').textContent = `${modeTxt} • Base EAR: ${baselineEAR.toFixed(2)} • Closed: ${closedDur.toFixed(1)}s`;
 
         const eBadge = document.getElementById('eyeBadge');
-        eBadge.textContent = eyeState === "AWAKE" ? "AWAKE • ACTIVE GAZE" :
+        eBadge.textContent = eyeState === "AWAKE" ? (hasSpecs ? "AWAKE • SPECS OK" : "AWAKE • ACTIVE") :
                              (eyeState === "DROWSY" ? "DROWSY • SLOW DRIFT" : "SLEEPING ALERT!");
         eBadge.className = "badge " + (eyeState === "AWAKE" ? "safe" : (eyeState === "DROWSY" ? "emg" : "agg"));
 
-        // Draw live iris crosshairs & eyelid rings
+        // Draw live iris crosshairs & optional glasses frame indicator
         const strokeCol = eyeState === "AWAKE" ? "#4ade80" : (eyeState === "DROWSY" ? "#fbbf24" : "#ef4444");
         ctx.strokeStyle = strokeCol;
         ctx.lineWidth = 2.2;
@@ -521,6 +615,19 @@ function processIrisFrame() {
           ctx.moveTo(cx, cy - 14); ctx.lineTo(cx, cy + 14);
           ctx.stroke();
         });
+
+        if (hasSpecs) {
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 1.5;
+          const bx1 = lm[133].x * canvas.width;
+          const by1 = lm[133].y * canvas.height;
+          const bx2 = lm[362].x * canvas.width;
+          const by2 = lm[362].y * canvas.height;
+          ctx.beginPath();
+          ctx.moveTo(bx1, by1);
+          ctx.lineTo(bx2, by2);
+          ctx.stroke();
+        }
       } else {
         document.getElementById('camStatus').textContent = "Face not detected — center face in front camera";
       }
@@ -597,7 +704,6 @@ async function toggleMode(mode) {
       }, { enableHighAccuracy: true, maximumAge: 500 });
     }
 
-    // Automatically launch front-camera iris tracker together with phone sensors
     await startCameraOnly();
   } else {
     simBtn.textContent = "Stop Demo"; simBtn.classList.add("btn-stop");
@@ -634,7 +740,7 @@ async function sendWindow() {
   const d = await res.json();
 
   if (activeMode === 'sensor') {
-    const camTxt = camActive ? " + Iris Cam ON" : "";
+    const camTxt = camActive ? (d.has_specs ? " + Iris(Specs)" : " + Iris Cam") : "";
     if (sampleCount > 0) {
       document.getElementById('sensorStatus').textContent = `All Active • ${sampleCount} IMU/win • GPS${camTxt}`;
     } else {
@@ -656,7 +762,7 @@ async function sendWindow() {
   document.getElementById('cntCorner').textContent = d.counts.Aggressive_Cornering;
   document.getElementById('cntSpeed').textContent = d.counts.Speeding;
 
-  const eyeTag = d.eye_state !== "OFF" ? ` | Eye: ${d.eye_state}` : "";
+  const eyeTag = d.eye_state !== "OFF" ? ` | Eye: ${d.eye_state}${d.has_specs ? " (Specs)" : ""}` : "";
   document.getElementById('eventBadge').textContent = "Event: " + d.event.replace("_", " ") + eyeTag;
   document.getElementById('dangerText').textContent = "Danger: " + d.verdict;
 
@@ -668,7 +774,7 @@ async function sendWindow() {
 
   const logBox = document.getElementById('liveLog');
   const col = d.current_score >= 75 ? "#4ade80" : (d.current_score >= 45 ? "#fbbf24" : "#f87171");
-  const eyeLogStr = d.eye_state !== "OFF" ? ` • Eye:${d.eye_state} (${Math.round(d.perclos*100)}%)` : "";
+  const eyeLogStr = d.eye_state !== "OFF" ? ` • Eye:${d.eye_state}${d.has_specs ? "[Specs]" : ""}` : "";
   logBox.innerHTML = `<div class="log-item"><span><b>${formatTime(elapsed)}</b> • ${d.event.replace("_"," ")}${eyeLogStr}</span><span style="color:${col};font-weight:700;">Score ${Math.round(d.current_score)}</span></div>` + logBox.innerHTML;
 }
 
@@ -948,6 +1054,7 @@ def live_predict():
     eye = data.get("eye", {})
     cam_active = bool(eye.get("camera_active", False))
     eye_state = str(eye.get("eye_state", "OFF"))
+    has_specs = bool(eye.get("has_specs", False))
     perclos = float(eye.get("perclos", 0.0))
     iris_vel = float(eye.get("iris_velocity", 0.0))
     closed_dur = float(eye.get("closed_duration", 0.0))
@@ -1000,6 +1107,7 @@ def live_predict():
         "counts": LIVE_STATE["event_counts"],
         "state": state,
         "eye_state": eye_state,
+        "has_specs": has_specs,
         "perclos": perclos,
         "iris_velocity": iris_vel,
         "combined_label": combined_label,
