@@ -56,26 +56,26 @@ HTML_TEMPLATE = """
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="manifest" href="/manifest.json">
-  <title>SmartDrive Telemetry Dashboard</title>
+  <title>SmartDrive Multimodal Telemetry & Iris AI</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: #0b1120; color: #f8fafc; padding: 12px; }
     .header { text-align: center; margin-bottom: 10px; }
-    .header h2 { margin: 0; font-size: 1.2rem; color: #38bdf8; }
-    .header p { margin: 2px 0 0; font-size: 0.78rem; color: #94a3b8; }
+    .header h2 { margin: 0; font-size: 1.15rem; color: #38bdf8; }
+    .header p { margin: 2px 0 0; font-size: 0.76rem; color: #94a3b8; }
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
     .tab-btn { flex: 1; padding: 10px; border: none; border-radius: 10px; background: #1e293b; color: #cbd5e1; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
     .tab-btn.active { background: #0284c7; color: white; }
     .card { background: #1e293b; border-radius: 14px; padding: 14px; margin-bottom: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
-    .sec-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #38bdf8; letter-spacing: 0.05em; margin: 0 0 8px; }
+    .sec-title { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #38bdf8; letter-spacing: 0.05em; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
     .top-score-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .score-ring { width: 115px; height: 115px; flex-shrink: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 8px solid #22c55e; transition: border-color 0.3s; }
-    .score-val { font-size: 2.1rem; font-weight: 800; line-height: 1; }
-    .score-lbl { font-size: 0.65rem; color: #94a3b8; margin-top: 3px; text-transform: uppercase; }
+    .score-ring { width: 112px; height: 112px; flex-shrink: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 8px solid #22c55e; transition: border-color 0.3s; }
+    .score-val { font-size: 2.05rem; font-weight: 800; line-height: 1; }
+    .score-lbl { font-size: 0.64rem; color: #94a3b8; margin-top: 3px; text-transform: uppercase; }
     .score-meta { flex: 1; }
-    .badge { display: inline-block; padding: 5px 10px; border-radius: 16px; font-weight: 700; font-size: 0.8rem; }
+    .badge { display: inline-block; padding: 5px 10px; border-radius: 16px; font-weight: 700; font-size: 0.78rem; }
     .safe { background: rgba(34,197,94,0.2); color: #4ade80; }
     .emg  { background: rgba(245,158,11,0.2); color: #fbbf24; }
     .agg  { background: rgba(239,68,68,0.2); color: #f87171; }
@@ -83,17 +83,21 @@ HTML_TEMPLATE = """
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .stat-box { background: #0f172a; padding: 8px 6px; border-radius: 10px; text-align: center; border: 1px solid #334155; }
-    .stat-num { font-size: 1.05rem; font-weight: 800; color: #f8fafc; }
-    .stat-name { font-size: 0.65rem; color: #94a3b8; margin-top: 2px; }
+    .stat-num { font-size: 1.02rem; font-weight: 800; color: #f8fafc; }
+    .stat-name { font-size: 0.64rem; color: #94a3b8; margin-top: 2px; }
     .ev-box { background: #0f172a; padding: 8px 4px; border-radius: 10px; text-align: center; border-bottom: 3px solid #38bdf8; }
-    .ev-num { font-size: 1.15rem; font-weight: 800; color: #fbbf24; }
-    .ev-lbl { font-size: 0.62rem; color: #cbd5e1; margin-top: 2px; }
+    .ev-num { font-size: 1.12rem; font-weight: 800; color: #fbbf24; }
+    .ev-lbl { font-size: 0.61rem; color: #cbd5e1; margin-top: 2px; }
     .btn-row { display: flex; gap: 8px; margin-top: 8px; }
-    .btn-primary { flex: 1; padding: 12px; border: none; border-radius: 10px; background: #22c55e; color: #052e16; font-size: 0.9rem; font-weight: 800; cursor: pointer; }
-    .btn-sim { flex: 1; padding: 12px; border: none; border-radius: 10px; background: #38bdf8; color: #082f49; font-size: 0.9rem; font-weight: 800; cursor: pointer; }
+    .btn-primary { flex: 1; padding: 11px; border: none; border-radius: 10px; background: #22c55e; color: #052e16; font-size: 0.86rem; font-weight: 800; cursor: pointer; }
+    .btn-sim { flex: 1; padding: 11px; border: none; border-radius: 10px; background: #38bdf8; color: #082f49; font-size: 0.86rem; font-weight: 800; cursor: pointer; }
+    .btn-cam { width: 100%; padding: 11px; border: none; border-radius: 10px; background: #a855f7; color: #ffffff; font-size: 0.86rem; font-weight: 800; cursor: pointer; margin-top: 8px; }
     .btn-stop { background: #ef4444 !important; color: white !important; }
-    .log-list { max-height: 165px; overflow-y: auto; font-size: 0.75rem; background: #0f172a; border-radius: 10px; padding: 8px; }
-    .log-item { padding: 5px 6px; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; }
+    .cam-wrap { position: relative; width: 100%; max-width: 320px; margin: 8px auto; border-radius: 12px; overflow: hidden; border: 2px solid #334155; background: #000; }
+    .cam-wrap video, .cam-wrap canvas { display: block; width: 100%; height: auto; transform: scaleX(-1); }
+    .cam-wrap canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+    .log-list { max-height: 165px; overflow-y: auto; font-size: 0.74rem; background: #0f172a; border-radius: 10px; padding: 8px; }
+    .log-item { padding: 5px 6px; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; gap: 6px; }
     #map { height: 230px; border-radius: 12px; margin-top: 10px; }
     .hidden { display: none; }
     input[type="file"] { width: 100%; padding: 8px; background: #0f172a; border-radius: 8px; color: #cbd5e1; margin-bottom: 8px; font-size: 0.8rem; }
@@ -101,8 +105,8 @@ HTML_TEMPLATE = """
 </head>
 <body>
   <div class="header">
-    <h2>SmartDrive Telemetry & Risk AI</h2>
-    <p>Mobile Multimodal Driver Safety Monitor</p>
+    <h2>SmartDrive Multimodal Telemetry & Iris AI</h2>
+    <p>IMU + GPS Context Classifier & Front-Camera Eye/Iris Monitor</p>
   </div>
 
   <div class="tabs">
@@ -110,7 +114,7 @@ HTML_TEMPLATE = """
     <button class="tab-btn" onclick="switchTab('post')">Post-Trip Analysis</button>
   </div>
 
-  <!-- TAB 1: LIVE TELEMETRY & SCORE -->
+  <!-- TAB 1: LIVE TELEMETRY, IRIS TRACKING & SCORE -->
   <div id="tab-live">
     <div class="card">
       <div class="top-score-row">
@@ -119,16 +123,44 @@ HTML_TEMPLATE = """
           <div class="score-lbl">Driver Score</div>
         </div>
         <div class="score-meta">
-          <div id="stateBadge" class="badge safe">Safe Driving</div>
-          <div style="font-size:0.78rem; color:#e2e8f0; margin-top:6px;" id="eventBadge">Event: Normal Cruising</div>
-          <div style="font-size:0.74rem; color:#94a3b8; margin-top:4px;" id="dangerText">Danger: NO (Safe)</div>
-          <div style="font-size:0.74rem; color:#38bdf8; margin-top:4px;">Prev Score: <b id="prevScore">92.0</b> (<span id="scoreDelta">+0.0</span>)</div>
+          <div id="stateBadge" class="badge safe">Safe & Awake</div>
+          <div style="font-size:0.77rem; color:#e2e8f0; margin-top:6px;" id="eventBadge">Event: Normal Cruising</div>
+          <div style="font-size:0.73rem; color:#94a3b8; margin-top:4px;" id="dangerText">Danger: NO (Safe)</div>
+          <div style="font-size:0.73rem; color:#38bdf8; margin-top:4px;">Prev Score: <b id="prevScore">92.0</b> (<span id="scoreDelta">+0.0</span>)</div>
         </div>
       </div>
     </div>
 
+    <!-- FRONT-CAMERA IRIS & DROWSINESS MODULE -->
     <div class="card">
-      <div class="sec-title">Live Vehicle Telemetry</div>
+      <div class="sec-title">
+        <span>Front-Camera Iris & Drowsiness Monitor</span>
+        <span id="eyeBadge" class="badge safe" style="font-size:0.68rem; padding:2px 8px;">CAMERA OFF</span>
+      </div>
+      <div id="camContainer" class="cam-wrap hidden">
+        <video id="driverVideo" autoplay playsinline muted></video>
+        <canvas id="irisCanvas"></canvas>
+      </div>
+      <div class="grid-3">
+        <div class="stat-box">
+          <div class="stat-num" id="earVal">--</div>
+          <div class="stat-name">Eye Open (EAR)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="perclosVal">0%</div>
+          <div class="stat-name">PERCLOS (30s)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="irisVelVal">--</div>
+          <div class="stat-name">Iris Gaze Vel</div>
+        </div>
+      </div>
+      <button class="btn-cam" id="camBtn" onclick="toggleCamera()">Start Driver Iris Camera</button>
+      <p id="camStatus" style="font-size:0.71rem; color:#94a3b8; text-align:center; margin:6px 0 0;">Tracks 478 facial & iris landmarks locally in browser to detect microsleep & slow gaze drift.</p>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Live Vehicle Kinematics</div>
       <div class="grid-3">
         <div class="stat-box">
           <div class="stat-num" id="elapsedTime">00:00</div>
@@ -140,7 +172,7 @@ HTML_TEMPLATE = """
         </div>
         <div class="stat-box">
           <div class="stat-num" id="riskVal">8.0</div>
-          <div class="stat-name">Dynamic Risk</div>
+          <div class="stat-name">Fused Risk</div>
         </div>
         <div class="stat-box">
           <div class="stat-num" id="accelVal">+0.00 g</div>
@@ -169,11 +201,11 @@ HTML_TEMPLATE = """
         <button class="btn-primary" id="sensorBtn" onclick="toggleMode('sensor')">Phone Sensors</button>
         <button class="btn-sim" id="simBtn" onclick="toggleMode('sim')">Live Demo Drive</button>
       </div>
-      <p id="sensorStatus" style="font-size:0.72rem; color:#94a3b8; text-align:center; margin:6px 0 0;">Tap <b>Phone Sensors</b> to stream live IMU & GPS, or <b>Live Demo Drive</b>.</p>
+      <p id="sensorStatus" style="font-size:0.71rem; color:#94a3b8; text-align:center; margin:6px 0 0;">Tap <b>Phone Sensors</b> to stream live IMU & GPS, or <b>Live Demo Drive</b>.</p>
     </div>
 
     <div class="card">
-      <div class="sec-title">Live Event & Danger Log</div>
+      <div class="sec-title">Live Event, Iris & Danger Log</div>
       <div class="log-list" id="liveLog">
         <div class="log-item" style="color:#94a3b8;">Waiting to start monitoring...</div>
       </div>
@@ -228,6 +260,11 @@ HTML_TEMPLATE = """
     </div>
   </div>
 
+<script type="module">
+  import { FilesetResolver, FaceLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
+  window.MPVision = { FilesetResolver, FaceLandmarker };
+</script>
+
 <script>
 let activeMode = null;
 let accBuf = [], gyroBuf = [];
@@ -235,6 +272,25 @@ let lastGrav = { x: 0, y: 0, z: 9.81 };
 let gpsData = { lat: 12.3112, lon: 76.6134, speed_kmh: 0, course: 0 };
 let intervalId = null, timerId = null, watchId = null;
 let startTime = 0;
+
+// --- MEDIAPIPE IRIS & DROWSINESS STATE ---
+let faceLandmarker = null;
+let camActive = false;
+let camStream = null;
+let closedHistory = []; // {t, closed} over 30s for PERCLOS
+let continuousClosedStart = null;
+let prevIrisPos = null;
+let prevIrisTime = 0;
+let lastSpokenAlert = 0;
+
+let eyeTelemetry = {
+  camera_active: false,
+  eye_state: "OFF",
+  ear: 0.30,
+  perclos: 0.0,
+  iris_velocity: 0.0,
+  closed_duration: 0.0
+};
 
 function switchTab(tab) {
   document.getElementById('tab-live').classList.toggle('hidden', tab !== 'live');
@@ -246,6 +302,209 @@ function formatTime(sec) {
   const m = String(Math.floor(sec / 60)).padStart(2, '0');
   const s = String(Math.floor(sec % 60)).padStart(2, '0');
   return `${m}:${s}`;
+}
+
+function speakAlert(text) {
+  const now = Date.now();
+  if (now - lastSpokenAlert < 6000) return;
+  lastSpokenAlert = now;
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const msg = new SpeechSynthesisUtterance(text);
+    msg.rate = 1.05;
+    window.speechSynthesis.speak(msg);
+  }
+}
+
+function dist2D(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function computeEAR(lm, idx) {
+  // idx: [p1(outer), p2(top1), p3(top2), p4(inner), p5(bot2), p6(bot1)]
+  const v1 = dist2D(lm[idx[1]], lm[idx[5]]);
+  const v2 = dist2D(lm[idx[2]], lm[idx[4]]);
+  const h = dist2D(lm[idx[0]], lm[idx[3]]) + 1e-6;
+  return (v1 + v2) / (2.0 * h);
+}
+
+async function initFaceLandmarker() {
+  if (faceLandmarker) return faceLandmarker;
+  document.getElementById('camStatus').textContent = "Loading Google MediaPipe 478-Point Iris Model...";
+  const vision = await window.MPVision.FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm"
+  );
+  faceLandmarker = await window.MPVision.FaceLandmarker.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+      delegate: "GPU"
+    },
+    runningMode: "VIDEO",
+    numFaces: 1
+  });
+  return faceLandmarker;
+}
+
+async function toggleCamera() {
+  const btn = document.getElementById('camBtn');
+  const wrap = document.getElementById('camContainer');
+  const video = document.getElementById('driverVideo');
+
+  if (camActive) {
+    camActive = false;
+    eyeTelemetry.camera_active = false;
+    eyeTelemetry.eye_state = "OFF";
+    if (camStream) camStream.getTracks().forEach(t => t.stop());
+    wrap.classList.add('hidden');
+    btn.textContent = "Start Driver Iris Camera";
+    btn.classList.remove("btn-stop");
+    document.getElementById('eyeBadge').textContent = "CAMERA OFF";
+    document.getElementById('eyeBadge').className = "badge safe";
+    document.getElementById('earVal').textContent = "--";
+    document.getElementById('perclosVal').textContent = "0%";
+    document.getElementById('irisVelVal').textContent = "--";
+    document.getElementById('camStatus').textContent = "Front camera stopped.";
+    return;
+  }
+
+  try {
+    await initFaceLandmarker();
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 480 }, height: { ideal: 360 } },
+      audio: false
+    });
+    video.srcObject = camStream;
+    await video.play();
+
+    camActive = true;
+    eyeTelemetry.camera_active = true;
+    closedHistory = [];
+    continuousClosedStart = null;
+    prevIrisPos = null;
+
+    wrap.classList.remove('hidden');
+    btn.textContent = "Stop Driver Iris Camera";
+    btn.classList.add("btn-stop");
+    document.getElementById('camStatus').textContent = "Iris tracking active — keep face inside frame.";
+
+    // Auto-start standalone polling if user hasn't started sensors/sim yet
+    if (!activeMode && !intervalId) {
+      startTime = Date.now();
+      await fetch('/api/reset_live', { method: 'POST' });
+      timerId = setInterval(() => {
+        document.getElementById('elapsedTime').textContent = formatTime((Date.now() - startTime) / 1000);
+      }, 500);
+      intervalId = setInterval(sendWindow, 1500);
+    }
+
+    requestAnimationFrame(processIrisFrame);
+  } catch (err) {
+    document.getElementById('camStatus').textContent = "Camera Error: " + err.message;
+  }
+}
+
+function processIrisFrame() {
+  if (!camActive) return;
+  const video = document.getElementById('driverVideo');
+  const canvas = document.getElementById('irisCanvas');
+  const ctx = canvas.getContext('2d');
+
+  if (video.readyState >= 2) {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const nowMs = performance.now();
+    const res = faceLandmarker.detectForVideo(video, nowMs);
+
+    if (res.faceLandmarks && res.faceLandmarks.length > 0) {
+      const lm = res.faceLandmarks[0];
+      const leftEAR = computeEAR(lm, [33, 160, 158, 133, 153, 144]);
+      const rightEAR = computeEAR(lm, [362, 385, 387, 263, 373, 380]);
+      const ear = (leftEAR + rightEAR) / 2.0;
+
+      // Normalized iris center relative to eye width (removes head translation)
+      const lIris = lm[468] || lm[159];
+      const rIris = lm[473] || lm[386];
+      const eyeSpan = dist2D(lm[33], lm[263]) + 1e-6;
+      const irisMid = {
+        x: ((lIris.x + rIris.x) * 0.5 - lm[1].x) / eyeSpan,
+        y: ((lIris.y + rIris.y) * 0.5 - lm[1].y) / eyeSpan
+      };
+
+      let irisVel = 0.0;
+      if (prevIrisPos && prevIrisTime > 0) {
+        const dt = Math.max((nowMs - prevIrisTime) / 1000.0, 0.016);
+        irisVel = dist2D(irisMid, prevIrisPos) / dt;
+      }
+      prevIrisPos = irisMid;
+      prevIrisTime = nowMs;
+
+      // Eye closure & 30s PERCLOS window
+      const isClosed = ear < 0.21;
+      const nowSec = Date.now() / 1000.0;
+      closedHistory.push({ t: nowSec, closed: isClosed ? 1 : 0 });
+      closedHistory = closedHistory.filter(item => nowSec - item.t <= 30.0);
+      const perclos = closedHistory.reduce((acc, x) => acc + x.closed, 0) / Math.max(closedHistory.length, 1);
+
+      if (isClosed) {
+        if (!continuousClosedStart) continuousClosedStart = nowSec;
+      } else {
+        continuousClosedStart = null;
+      }
+      const closedDur = continuousClosedStart ? (nowSec - continuousClosedStart) : 0.0;
+
+      // Determine Awake vs Drowsy vs Sleeping
+      let eyeState = "AWAKE";
+      if (closedDur >= 1.5 || perclos >= 0.35) {
+        eyeState = "SLEEPING";
+        speakAlert("Wake up! Driver sleeping detected!");
+      } else if (perclos >= 0.16 || (irisVel < 0.04 && ear < 0.24)) {
+        eyeState = "DROWSY";
+        speakAlert("Drowsiness warning. Please stay alert.");
+      }
+
+      eyeTelemetry = {
+        camera_active: true,
+        eye_state: eyeState,
+        ear: ear,
+        perclos: perclos,
+        iris_velocity: irisVel,
+        closed_duration: closedDur
+      };
+
+      // Update UI cards
+      document.getElementById('earVal').textContent = ear.toFixed(2);
+      document.getElementById('perclosVal').textContent = Math.round(perclos * 100) + "%";
+      document.getElementById('irisVelVal').textContent = irisVel.toFixed(2);
+
+      const eBadge = document.getElementById('eyeBadge');
+      eBadge.textContent = eyeState === "AWAKE" ? "AWAKE • ACTIVE GAZE" :
+                           (eyeState === "DROWSY" ? "DROWSY • SLOW DRIFT" : "SLEEPING ALERT!");
+      eBadge.className = "badge " + (eyeState === "AWAKE" ? "safe" : (eyeState === "DROWSY" ? "emg" : "agg"));
+
+      // Draw live iris crosshairs & eyelid rings on video overlay
+      const strokeCol = eyeState === "AWAKE" ? "#4ade80" : (eyeState === "DROWSY" ? "#fbbf24" : "#ef4444");
+      ctx.strokeStyle = strokeCol;
+      ctx.fillStyle = strokeCol;
+      ctx.lineWidth = 2;
+
+      [lIris, rIris].forEach(pt => {
+        const cx = pt.x * canvas.width;
+        const cy = pt.y * canvas.height;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8, 0, 2 * Math.PI);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy);
+        ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy + 12);
+        ctx.stroke();
+      });
+    } else {
+      document.getElementById('camStatus').textContent = "Align face with front camera...";
+    }
+  }
+  requestAnimationFrame(processIrisFrame);
 }
 
 function handleMotion(e) {
@@ -277,10 +536,13 @@ async function toggleMode(mode) {
     activeMode = null;
     sensorBtn.textContent = "Phone Sensors"; sensorBtn.classList.remove("btn-stop");
     simBtn.textContent = "Live Demo Drive"; simBtn.classList.remove("btn-stop");
-    document.getElementById('sensorStatus').textContent = "Monitoring stopped.";
+    document.getElementById('sensorStatus').textContent = "Vehicle sensor monitoring stopped.";
     window.removeEventListener('devicemotion', handleMotion);
     if (watchId) navigator.geolocation.clearWatch(watchId);
-    clearInterval(intervalId); clearInterval(timerId);
+    if (!camActive) {
+      clearInterval(intervalId); clearInterval(timerId);
+      intervalId = null; timerId = null;
+    }
     return;
   }
 
@@ -313,17 +575,28 @@ async function toggleMode(mode) {
     document.getElementById('sensorStatus').textContent = "Running Live Simulated Drive...";
   }
 
-  timerId = setInterval(() => {
-    document.getElementById('elapsedTime').textContent = formatTime((Date.now() - startTime) / 1000);
-  }, 500);
-
-  intervalId = setInterval(sendWindow, 1500);
+  if (!timerId) {
+    timerId = setInterval(() => {
+      document.getElementById('elapsedTime').textContent = formatTime((Date.now() - startTime) / 1000);
+    }, 500);
+  }
+  if (!intervalId) {
+    intervalId = setInterval(sendWindow, 1500);
+  }
 }
 
 async function sendWindow() {
   const elapsed = (Date.now() - startTime) / 1000;
   const sampleCount = accBuf.length;
-  let payload = { mode: activeMode, acc: accBuf, gyro: gyroBuf, gps: gpsData, elapsed: elapsed };
+  const effectiveMode = activeMode || "camera_only";
+  let payload = {
+    mode: effectiveMode,
+    acc: accBuf,
+    gyro: gyroBuf,
+    gps: gpsData,
+    elapsed: elapsed,
+    eye: eyeTelemetry
+  };
   accBuf = []; gyroBuf = [];
 
   const res = await fetch('/api/live_predict', {
@@ -353,18 +626,20 @@ async function sendWindow() {
   document.getElementById('cntCorner').textContent = d.counts.Aggressive_Cornering;
   document.getElementById('cntSpeed').textContent = d.counts.Speeding;
 
-  document.getElementById('eventBadge').textContent = "Event: " + d.event.replace("_", " ");
+  const eyeTag = d.eye_state !== "OFF" ? ` | Eye: ${d.eye_state}` : "";
+  document.getElementById('eventBadge').textContent = "Event: " + d.event.replace("_", " ") + eyeTag;
   document.getElementById('dangerText').textContent = "Danger: " + d.verdict;
 
   const ring = document.getElementById('scoreRing');
   const badge = document.getElementById('stateBadge');
-  badge.textContent = d.state.replace("_", " ");
-  badge.className = "badge " + (d.state === "Safe" ? "safe" : (d.state === "Emergency_Manoeuvre" ? "emg" : "agg"));
+  badge.textContent = d.combined_label;
+  badge.className = "badge " + (d.current_score >= 75 ? "safe" : (d.current_score >= 45 ? "emg" : "agg"));
   ring.style.borderColor = d.current_score >= 75 ? "#22c55e" : (d.current_score >= 45 ? "#f59e0b" : "#ef4444");
 
   const logBox = document.getElementById('liveLog');
-  const col = d.state === "Safe" ? "#4ade80" : (d.state === "Emergency_Manoeuvre" ? "#fbbf24" : "#f87171");
-  logBox.innerHTML = `<div class="log-item"><span><b>${formatTime(elapsed)}</b> • ${d.event.replace("_"," ")} (${d.speed_kmh.toFixed(1)} km/h)</span><span style="color:${col};font-weight:700;">Score ${Math.round(d.current_score)}</span></div>` + logBox.innerHTML;
+  const col = d.current_score >= 75 ? "#4ade80" : (d.current_score >= 45 ? "#fbbf24" : "#f87171");
+  const eyeLogStr = d.eye_state !== "OFF" ? ` • Eye:${d.eye_state} (${Math.round(d.perclos*100)}%)` : "";
+  logBox.innerHTML = `<div class="log-item"><span><b>${formatTime(elapsed)}</b> • ${d.event.replace("_"," ")}${eyeLogStr}</span><span style="color:${col};font-weight:700;">Score ${Math.round(d.current_score)}</span></div>` + logBox.innerHTML;
 }
 
 let leafletMap = null;
@@ -395,7 +670,7 @@ function renderPostResults(d) {
   leafletMap = L.map('map').setView([d.center_lat, d.center_lon], 18);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}').addTo(leafletMap);
   d.points.forEach(p => {
-    const col = p.risk < 25 ? '#22c55e' : (p.risk < 55 ? '#f59e0b' : '#ef4444');
+    const col = p.risk < 25 ? '#22c55e' : (p.risk < 55 ? '#f59e0b' : '#f87171');
     L.circleMarker([p.lat, p.lon], { radius: 6, color: col, fillOpacity: 0.85 })
       .bindPopup(`Time: ${p.t}s | Event: ${p.event}<br>Speed: ${p.spd} km/h | Brake: ${p.brk}g | Turn: ${p.lat_g}g<br>Score: ${p.score}`).addTo(leafletMap);
   });
@@ -527,7 +802,7 @@ def index():
 @app.route("/manifest.json")
 def manifest():
     return jsonify({
-        "name": "SmartDrive Context Monitor",
+        "name": "SmartDrive Multimodal Monitor",
         "short_name": "SmartDrive",
         "start_url": "/",
         "display": "standalone",
@@ -638,15 +913,51 @@ def live_predict():
     idx_agg = CLASSES.index("Aggressive_Driving")
     idx_emg = CLASSES.index("Emergency_Manoeuvre")
     ctx_mult = 1.0 + 0.35 * np.tanh(speed_excess / 15.0) + 0.45 * np.tanh(curvature * 25.0)
-    raw_risk = float(np.clip((100.0 * probs[idx_agg] + 40.0 * probs[idx_emg]) * ctx_mult, 0.0, 100.0))
+    kin_risk = float(np.clip((100.0 * probs[idx_agg] + 40.0 * probs[idx_emg]) * ctx_mult, 0.0, 100.0))
 
-    LIVE_STATE["ewma_risk"] = 0.25 * raw_risk + 0.75 * LIVE_STATE["ewma_risk"]
+    # --- EYE / IRIS DROWSINESS RISK FUSION ---
+    eye = data.get("eye", {})
+    cam_active = bool(eye.get("camera_active", False))
+    eye_state = str(eye.get("eye_state", "OFF"))
+    perclos = float(eye.get("perclos", 0.0))
+    iris_vel = float(eye.get("iris_velocity", 0.0))
+    closed_dur = float(eye.get("closed_duration", 0.0))
+
+    eye_risk = 0.0
+    if cam_active:
+        if eye_state == "SLEEPING" or closed_dur >= 1.5:
+            eye_risk = 98.0
+        elif eye_state == "DROWSY":
+            eye_risk = float(np.clip(35.0 + 120.0 * perclos, 35.0, 75.0))
+        else:
+            eye_risk = float(np.clip(60.0 * perclos, 0.0, 18.0))
+
+    # Combined hazard fusion preserving previous kinematic scoring when camera is off
+    combined_raw_risk = float(np.clip(
+        max(kin_risk, eye_risk) + 0.25 * min(kin_risk, eye_risk),
+        0.0, 100.0
+    ))
+
+    LIVE_STATE["ewma_risk"] = 0.25 * combined_raw_risk + 0.75 * LIVE_STATE["ewma_risk"]
     curr_score = 100.0 - LIVE_STATE["ewma_risk"]
     prev_score = float(np.mean(LIVE_STATE["score_history"][-10:]))
     LIVE_STATE["score_history"].append(curr_score)
 
-    verdict = "YES (Genuinely Dangerous)" if state == "Aggressive_Driving" else (
-              "NO (Normal Emergency Reaction)" if state == "Emergency_Manoeuvre" else "NO (Safe Driving)")
+    if eye_state == "SLEEPING":
+        combined_label = "DRIVER SLEEPING ALERT"
+        verdict = "YES (Microsleep / Eyes Closed)"
+    elif eye_state == "DROWSY":
+        combined_label = "Drowsy / Slow Iris Drift"
+        verdict = "YES (Fatigue / Slow Gaze)"
+    elif state == "Aggressive_Driving":
+        combined_label = "Aggressive Driving"
+        verdict = "YES (Genuinely Dangerous)"
+    elif state == "Emergency_Manoeuvre":
+        combined_label = "Emergency Manoeuvre"
+        verdict = "NO (Normal Emergency Reaction)"
+    else:
+        combined_label = "Safe & Awake" if cam_active else "Safe Driving"
+        verdict = "NO (Safe Driving)"
 
     return jsonify({
         "current_score": curr_score,
@@ -660,6 +971,10 @@ def live_predict():
         "event": event_name,
         "counts": LIVE_STATE["event_counts"],
         "state": state,
+        "eye_state": eye_state,
+        "perclos": perclos,
+        "iris_velocity": iris_vel,
+        "combined_label": combined_label,
         "verdict": verdict
     })
 
@@ -669,7 +984,7 @@ def analyze_server_demo():
     gyro_matches = glob.glob(os.path.join(DEMO_DIR, "**", "Gyroscope.csv"), recursive=True)
     loc_matches = glob.glob(os.path.join(DEMO_DIR, "**", "Location.csv"), recursive=True)
     if not (acc_matches and gyro_matches and loc_matches):
-        return jsonify({"error": f"No sample folder found on server. Upload your Phyphox .zip file below."})
+        return jsonify({"error": "No sample folder found on server. Upload your Phyphox .zip file below."})
     acc = pd.read_csv(max(acc_matches, key=os.path.getmtime))
     gyro = pd.read_csv(max(gyro_matches, key=os.path.getmtime))
     loc = pd.read_csv(max(loc_matches, key=os.path.getmtime))
