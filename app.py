@@ -93,7 +93,7 @@ HTML_TEMPLATE = """
     .btn-sim { flex: 1; padding: 11px; border: none; border-radius: 10px; background: #38bdf8; color: #082f49; font-size: 0.86rem; font-weight: 800; cursor: pointer; }
     .btn-cam { width: 100%; padding: 11px; border: none; border-radius: 10px; background: #a855f7; color: #ffffff; font-size: 0.86rem; font-weight: 800; cursor: pointer; margin-top: 8px; }
     .btn-stop { background: #ef4444 !important; color: white !important; }
-    .cam-wrap { position: relative; width: 100%; max-width: 320px; margin: 8px auto; border-radius: 12px; overflow: hidden; border: 2px solid #334155; background: #000; }
+    .cam-wrap { position: relative; width: 100%; max-width: 320px; margin: 8px auto; border-radius: 12px; overflow: hidden; border: 2px solid #38bdf8; background: #000; }
     .cam-wrap video, .cam-wrap canvas { display: block; width: 100%; height: auto; transform: scaleX(-1); }
     .cam-wrap canvas { position: absolute; top: 0; left: 0; pointer-events: none; }
     .log-list { max-height: 165px; overflow-y: auto; font-size: 0.74rem; background: #0f172a; border-radius: 10px; padding: 8px; }
@@ -155,8 +155,8 @@ HTML_TEMPLATE = """
           <div class="stat-name">Iris Gaze Vel</div>
         </div>
       </div>
-      <button class="btn-cam" id="camBtn" onclick="toggleCamera()">Start Driver Iris Camera</button>
-      <p id="camStatus" style="font-size:0.71rem; color:#94a3b8; text-align:center; margin:6px 0 0;">Tracks 478 facial & iris landmarks locally in browser to detect microsleep & slow gaze drift.</p>
+      <button class="btn-cam" id="camBtn" onclick="toggleCamera()">Camera Only (Test Iris)</button>
+      <p id="camStatus" style="font-size:0.71rem; color:#94a3b8; text-align:center; margin:6px 0 0;">Tapping <b>Phone Sensors</b> starts IMU + GPS + Iris Camera together.</p>
     </div>
 
     <div class="card">
@@ -198,10 +198,10 @@ HTML_TEMPLATE = """
         <div class="ev-box"><div class="ev-num" id="cntSpeed">0</div><div class="ev-lbl">Speeding</div></div>
       </div>
       <div class="btn-row">
-        <button class="btn-primary" id="sensorBtn" onclick="toggleMode('sensor')">Phone Sensors</button>
+        <button class="btn-primary" id="sensorBtn" onclick="toggleMode('sensor')">Phone Sensors + Cam</button>
         <button class="btn-sim" id="simBtn" onclick="toggleMode('sim')">Live Demo Drive</button>
       </div>
-      <p id="sensorStatus" style="font-size:0.71rem; color:#94a3b8; text-align:center; margin:6px 0 0;">Tap <b>Phone Sensors</b> to stream live IMU & GPS, or <b>Live Demo Drive</b>.</p>
+      <p id="sensorStatus" style="font-size:0.71rem; color:#94a3b8; text-align:center; margin:6px 0 0;">Tap <b>Phone Sensors + Cam</b> to run all sensors & iris AI together.</p>
     </div>
 
     <div class="card">
@@ -260,11 +260,6 @@ HTML_TEMPLATE = """
     </div>
   </div>
 
-<script type="module">
-  import { FilesetResolver, FaceLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
-  window.MPVision = { FilesetResolver, FaceLandmarker };
-</script>
-
 <script>
 let activeMode = null;
 let accBuf = [], gyroBuf = [];
@@ -277,11 +272,12 @@ let startTime = 0;
 let faceLandmarker = null;
 let camActive = false;
 let camStream = null;
-let closedHistory = []; // {t, closed} over 30s for PERCLOS
+let closedHistory = [];
 let continuousClosedStart = null;
 let prevIrisPos = null;
 let prevIrisTime = 0;
 let lastSpokenAlert = 0;
+let lastVideoTime = -1;
 
 let eyeTelemetry = {
   camera_active: false,
@@ -306,7 +302,7 @@ function formatTime(sec) {
 
 function speakAlert(text) {
   const now = Date.now();
-  if (now - lastSpokenAlert < 6000) return;
+  if (now - lastSpokenAlert < 5500) return;
   lastSpokenAlert = now;
   if ('speechSynthesis' in window) {
     window.speechSynthesis.cancel();
@@ -321,7 +317,6 @@ function dist2D(a, b) {
 }
 
 function computeEAR(lm, idx) {
-  // idx: [p1(outer), p2(top1), p3(top2), p4(inner), p5(bot2), p6(bot1)]
   const v1 = dist2D(lm[idx[1]], lm[idx[5]]);
   const v2 = dist2D(lm[idx[2]], lm[idx[4]]);
   const h = dist2D(lm[idx[0]], lm[idx[3]]) + 1e-6;
@@ -330,42 +325,33 @@ function computeEAR(lm, idx) {
 
 async function initFaceLandmarker() {
   if (faceLandmarker) return faceLandmarker;
-  document.getElementById('camStatus').textContent = "Loading Google MediaPipe 478-Point Iris Model...";
-  const vision = await window.MPVision.FilesetResolver.forVisionTasks(
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm"
+  document.getElementById('camStatus').textContent = "Loading 478-Point Iris AI Model...";
+  const mp = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
+  const vision = await mp.FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
   );
-  faceLandmarker = await window.MPVision.FaceLandmarker.createFromOptions(vision, {
-    baseOptions: {
-      modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-      delegate: "GPU"
-    },
-    runningMode: "VIDEO",
-    numFaces: 1
-  });
+  const modelUrl = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+  try {
+    faceLandmarker = await mp.FaceLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: modelUrl, delegate: "GPU" },
+      runningMode: "VIDEO",
+      numFaces: 1
+    });
+  } catch (gpuErr) {
+    faceLandmarker = await mp.FaceLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: modelUrl, delegate: "CPU" },
+      runningMode: "VIDEO",
+      numFaces: 1
+    });
+  }
   return faceLandmarker;
 }
 
-async function toggleCamera() {
+async function startCameraOnly() {
+  if (camActive) return;
   const btn = document.getElementById('camBtn');
   const wrap = document.getElementById('camContainer');
   const video = document.getElementById('driverVideo');
-
-  if (camActive) {
-    camActive = false;
-    eyeTelemetry.camera_active = false;
-    eyeTelemetry.eye_state = "OFF";
-    if (camStream) camStream.getTracks().forEach(t => t.stop());
-    wrap.classList.add('hidden');
-    btn.textContent = "Start Driver Iris Camera";
-    btn.classList.remove("btn-stop");
-    document.getElementById('eyeBadge').textContent = "CAMERA OFF";
-    document.getElementById('eyeBadge').className = "badge safe";
-    document.getElementById('earVal').textContent = "--";
-    document.getElementById('perclosVal').textContent = "0%";
-    document.getElementById('irisVelVal').textContent = "--";
-    document.getElementById('camStatus').textContent = "Front camera stopped.";
-    return;
-  }
 
   try {
     await initFaceLandmarker();
@@ -374,9 +360,13 @@ async function toggleCamera() {
       audio: false
     });
     video.srcObject = camStream;
+    await new Promise(resolve => {
+      video.onloadedmetadata = () => resolve();
+    });
     await video.play();
 
     camActive = true;
+    lastVideoTime = -1;
     eyeTelemetry.camera_active = true;
     closedHistory = [];
     continuousClosedStart = null;
@@ -385,9 +375,43 @@ async function toggleCamera() {
     wrap.classList.remove('hidden');
     btn.textContent = "Stop Driver Iris Camera";
     btn.classList.add("btn-stop");
+    document.getElementById('eyeBadge').textContent = "SCANNING IRIS...";
     document.getElementById('camStatus').textContent = "Iris tracking active — keep face inside frame.";
 
-    // Auto-start standalone polling if user hasn't started sensors/sim yet
+    requestAnimationFrame(processIrisFrame);
+  } catch (err) {
+    document.getElementById('camStatus').textContent = "Camera Error: " + err.message;
+  }
+}
+
+function stopCameraOnly() {
+  if (!camActive) return;
+  const btn = document.getElementById('camBtn');
+  const wrap = document.getElementById('camContainer');
+  camActive = false;
+  eyeTelemetry.camera_active = false;
+  eyeTelemetry.eye_state = "OFF";
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  wrap.classList.add('hidden');
+  btn.textContent = "Camera Only (Test Iris)";
+  btn.classList.remove("btn-stop");
+  document.getElementById('eyeBadge').textContent = "CAMERA OFF";
+  document.getElementById('eyeBadge').className = "badge safe";
+  document.getElementById('earVal').textContent = "--";
+  document.getElementById('perclosVal').textContent = "0%";
+  document.getElementById('irisVelVal').textContent = "--";
+  document.getElementById('camStatus').textContent = "Front camera stopped.";
+}
+
+async function toggleCamera() {
+  if (camActive) {
+    stopCameraOnly();
+    if (!activeMode && intervalId) {
+      clearInterval(intervalId); clearInterval(timerId);
+      intervalId = null; timerId = null;
+    }
+  } else {
+    await startCameraOnly();
     if (!activeMode && !intervalId) {
       startTime = Date.now();
       await fetch('/api/reset_live', { method: 'POST' });
@@ -396,10 +420,6 @@ async function toggleCamera() {
       }, 500);
       intervalId = setInterval(sendWindow, 1500);
     }
-
-    requestAnimationFrame(processIrisFrame);
-  } catch (err) {
-    document.getElementById('camStatus').textContent = "Camera Error: " + err.message;
   }
 }
 
@@ -409,100 +429,104 @@ function processIrisFrame() {
   const canvas = document.getElementById('irisCanvas');
   const ctx = canvas.getContext('2d');
 
-  if (video.readyState >= 2) {
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  try {
+    if (video.readyState >= 2 && video.videoWidth > 0 && video.currentTime !== lastVideoTime) {
+      lastVideoTime = video.currentTime;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const nowMs = performance.now();
-    const res = faceLandmarker.detectForVideo(video, nowMs);
+      const nowMs = performance.now();
+      const res = faceLandmarker.detectForVideo(video, nowMs);
 
-    if (res.faceLandmarks && res.faceLandmarks.length > 0) {
-      const lm = res.faceLandmarks[0];
-      const leftEAR = computeEAR(lm, [33, 160, 158, 133, 153, 144]);
-      const rightEAR = computeEAR(lm, [362, 385, 387, 263, 373, 380]);
-      const ear = (leftEAR + rightEAR) / 2.0;
+      if (res && res.faceLandmarks && res.faceLandmarks.length > 0) {
+        const lm = res.faceLandmarks[0];
+        const leftEAR = computeEAR(lm, [33, 160, 158, 133, 153, 144]);
+        const rightEAR = computeEAR(lm, [362, 385, 387, 263, 373, 380]);
+        const ear = (leftEAR + rightEAR) / 2.0;
 
-      // Normalized iris center relative to eye width (removes head translation)
-      const lIris = lm[468] || lm[159];
-      const rIris = lm[473] || lm[386];
-      const eyeSpan = dist2D(lm[33], lm[263]) + 1e-6;
-      const irisMid = {
-        x: ((lIris.x + rIris.x) * 0.5 - lm[1].x) / eyeSpan,
-        y: ((lIris.y + rIris.y) * 0.5 - lm[1].y) / eyeSpan
-      };
+        // Use dedicated MediaPipe iris center landmarks (468 & 473) with eyelid midpoint fallback
+        const lIris = (lm.length > 473) ? lm[468] : { x: (lm[159].x + lm[145].x)*0.5, y: (lm[159].y + lm[145].y)*0.5 };
+        const rIris = (lm.length > 473) ? lm[473] : { x: (lm[386].x + lm[374].x)*0.5, y: (lm[386].y + lm[374].y)*0.5 };
 
-      let irisVel = 0.0;
-      if (prevIrisPos && prevIrisTime > 0) {
-        const dt = Math.max((nowMs - prevIrisTime) / 1000.0, 0.016);
-        irisVel = dist2D(irisMid, prevIrisPos) / dt;
-      }
-      prevIrisPos = irisMid;
-      prevIrisTime = nowMs;
+        const eyeSpan = dist2D(lm[33], lm[263]) + 1e-6;
+        const irisMid = {
+          x: ((lIris.x + rIris.x) * 0.5 - lm[1].x) / eyeSpan,
+          y: ((lIris.y + rIris.y) * 0.5 - lm[1].y) / eyeSpan
+        };
 
-      // Eye closure & 30s PERCLOS window
-      const isClosed = ear < 0.21;
-      const nowSec = Date.now() / 1000.0;
-      closedHistory.push({ t: nowSec, closed: isClosed ? 1 : 0 });
-      closedHistory = closedHistory.filter(item => nowSec - item.t <= 30.0);
-      const perclos = closedHistory.reduce((acc, x) => acc + x.closed, 0) / Math.max(closedHistory.length, 1);
+        let irisVel = 0.0;
+        if (prevIrisPos && prevIrisTime > 0) {
+          const dt = Math.max((nowMs - prevIrisTime) / 1000.0, 0.016);
+          irisVel = dist2D(irisMid, prevIrisPos) / dt;
+        }
+        prevIrisPos = irisMid;
+        prevIrisTime = nowMs;
 
-      if (isClosed) {
-        if (!continuousClosedStart) continuousClosedStart = nowSec;
+        // Eye closure & 30s PERCLOS window
+        const isClosed = ear < 0.22;
+        const nowSec = Date.now() / 1000.0;
+        closedHistory.push({ t: nowSec, closed: isClosed ? 1 : 0 });
+        closedHistory = closedHistory.filter(item => nowSec - item.t <= 30.0);
+        const perclos = closedHistory.reduce((acc, x) => acc + x.closed, 0) / Math.max(closedHistory.length, 1);
+
+        if (isClosed) {
+          if (!continuousClosedStart) continuousClosedStart = nowSec;
+        } else {
+          continuousClosedStart = null;
+        }
+        const closedDur = continuousClosedStart ? (nowSec - continuousClosedStart) : 0.0;
+
+        let eyeState = "AWAKE";
+        if (closedDur >= 1.5 || perclos >= 0.35) {
+          eyeState = "SLEEPING";
+          speakAlert("Wake up! Driver sleeping detected!");
+        } else if (perclos >= 0.16 || (irisVel < 0.035 && ear < 0.24)) {
+          eyeState = "DROWSY";
+          speakAlert("Drowsiness warning. Please stay alert.");
+        }
+
+        eyeTelemetry = {
+          camera_active: true,
+          eye_state: eyeState,
+          ear: ear,
+          perclos: perclos,
+          iris_velocity: irisVel,
+          closed_duration: closedDur
+        };
+
+        document.getElementById('earVal').textContent = ear.toFixed(2);
+        document.getElementById('perclosVal').textContent = Math.round(perclos * 100) + "%";
+        document.getElementById('irisVelVal').textContent = irisVel.toFixed(2);
+        document.getElementById('camStatus').textContent = `Iris Locked • Closed: ${closedDur.toFixed(1)}s`;
+
+        const eBadge = document.getElementById('eyeBadge');
+        eBadge.textContent = eyeState === "AWAKE" ? "AWAKE • ACTIVE GAZE" :
+                             (eyeState === "DROWSY" ? "DROWSY • SLOW DRIFT" : "SLEEPING ALERT!");
+        eBadge.className = "badge " + (eyeState === "AWAKE" ? "safe" : (eyeState === "DROWSY" ? "emg" : "agg"));
+
+        // Draw live iris crosshairs & eyelid rings
+        const strokeCol = eyeState === "AWAKE" ? "#4ade80" : (eyeState === "DROWSY" ? "#fbbf24" : "#ef4444");
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 2.2;
+
+        [lIris, rIris].forEach(pt => {
+          const cx = pt.x * canvas.width;
+          const cy = pt.y * canvas.height;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 9, 0, 2 * Math.PI);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx - 14, cy); ctx.lineTo(cx + 14, cy);
+          ctx.moveTo(cx, cy - 14); ctx.lineTo(cx, cy + 14);
+          ctx.stroke();
+        });
       } else {
-        continuousClosedStart = null;
+        document.getElementById('camStatus').textContent = "Face not detected — center face in front camera";
       }
-      const closedDur = continuousClosedStart ? (nowSec - continuousClosedStart) : 0.0;
-
-      // Determine Awake vs Drowsy vs Sleeping
-      let eyeState = "AWAKE";
-      if (closedDur >= 1.5 || perclos >= 0.35) {
-        eyeState = "SLEEPING";
-        speakAlert("Wake up! Driver sleeping detected!");
-      } else if (perclos >= 0.16 || (irisVel < 0.04 && ear < 0.24)) {
-        eyeState = "DROWSY";
-        speakAlert("Drowsiness warning. Please stay alert.");
-      }
-
-      eyeTelemetry = {
-        camera_active: true,
-        eye_state: eyeState,
-        ear: ear,
-        perclos: perclos,
-        iris_velocity: irisVel,
-        closed_duration: closedDur
-      };
-
-      // Update UI cards
-      document.getElementById('earVal').textContent = ear.toFixed(2);
-      document.getElementById('perclosVal').textContent = Math.round(perclos * 100) + "%";
-      document.getElementById('irisVelVal').textContent = irisVel.toFixed(2);
-
-      const eBadge = document.getElementById('eyeBadge');
-      eBadge.textContent = eyeState === "AWAKE" ? "AWAKE • ACTIVE GAZE" :
-                           (eyeState === "DROWSY" ? "DROWSY • SLOW DRIFT" : "SLEEPING ALERT!");
-      eBadge.className = "badge " + (eyeState === "AWAKE" ? "safe" : (eyeState === "DROWSY" ? "emg" : "agg"));
-
-      // Draw live iris crosshairs & eyelid rings on video overlay
-      const strokeCol = eyeState === "AWAKE" ? "#4ade80" : (eyeState === "DROWSY" ? "#fbbf24" : "#ef4444");
-      ctx.strokeStyle = strokeCol;
-      ctx.fillStyle = strokeCol;
-      ctx.lineWidth = 2;
-
-      [lIris, rIris].forEach(pt => {
-        const cx = pt.x * canvas.width;
-        const cy = pt.y * canvas.height;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 8, 0, 2 * Math.PI);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy);
-        ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy + 12);
-        ctx.stroke();
-      });
-    } else {
-      document.getElementById('camStatus').textContent = "Align face with front camera...";
     }
+  } catch (frameErr) {
+    console.warn("Iris frame skip:", frameErr);
   }
   requestAnimationFrame(processIrisFrame);
 }
@@ -533,12 +557,14 @@ async function toggleMode(mode) {
   const simBtn = document.getElementById('simBtn');
 
   if (activeMode) {
+    const wasSensor = (activeMode === 'sensor');
     activeMode = null;
-    sensorBtn.textContent = "Phone Sensors"; sensorBtn.classList.remove("btn-stop");
+    sensorBtn.textContent = "Phone Sensors + Cam"; sensorBtn.classList.remove("btn-stop");
     simBtn.textContent = "Live Demo Drive"; simBtn.classList.remove("btn-stop");
-    document.getElementById('sensorStatus').textContent = "Vehicle sensor monitoring stopped.";
+    document.getElementById('sensorStatus').textContent = "Monitoring stopped.";
     window.removeEventListener('devicemotion', handleMotion);
     if (watchId) navigator.geolocation.clearWatch(watchId);
+    if (wasSensor) stopCameraOnly();
     if (!camActive) {
       clearInterval(intervalId); clearInterval(timerId);
       intervalId = null; timerId = null;
@@ -556,8 +582,8 @@ async function toggleMode(mode) {
     if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
       await DeviceMotionEvent.requestPermission();
     }
-    sensorBtn.textContent = "Stop Sensors"; sensorBtn.classList.add("btn-stop");
-    document.getElementById('sensorStatus').textContent = "Connecting to Phone Accelerometer, Gyroscope & GPS...";
+    sensorBtn.textContent = "Stop All Sensors & Cam"; sensorBtn.classList.add("btn-stop");
+    document.getElementById('sensorStatus').textContent = "Starting IMU, GPS & Front Iris Camera...";
     window.addEventListener('devicemotion', handleMotion);
 
     if (navigator.geolocation) {
@@ -570,6 +596,9 @@ async function toggleMode(mode) {
         document.getElementById('sensorStatus').textContent = "GPS Notice: " + err.message;
       }, { enableHighAccuracy: true, maximumAge: 500 });
     }
+
+    // Automatically launch front-camera iris tracker together with phone sensors
+    await startCameraOnly();
   } else {
     simBtn.textContent = "Stop Demo"; simBtn.classList.add("btn-stop");
     document.getElementById('sensorStatus').textContent = "Running Live Simulated Drive...";
@@ -605,10 +634,11 @@ async function sendWindow() {
   const d = await res.json();
 
   if (activeMode === 'sensor') {
+    const camTxt = camActive ? " + Iris Cam ON" : "";
     if (sampleCount > 0) {
-      document.getElementById('sensorStatus').textContent = `Live Hardware Active • ${sampleCount} IMU samples/window • GPS Locked`;
+      document.getElementById('sensorStatus').textContent = `All Active • ${sampleCount} IMU/win • GPS${camTxt}`;
     } else {
-      document.getElementById('sensorStatus').textContent = "0 IMU samples — ensure location/motion permission is granted";
+      document.getElementById('sensorStatus').textContent = `0 IMU samples (check motion permission)${camTxt}`;
     }
   }
 
@@ -670,7 +700,7 @@ function renderPostResults(d) {
   leafletMap = L.map('map').setView([d.center_lat, d.center_lon], 18);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}').addTo(leafletMap);
   d.points.forEach(p => {
-    const col = p.risk < 25 ? '#22c55e' : (p.risk < 55 ? '#f59e0b' : '#f87171');
+    const col = p.risk < 25 ? '#22c55e' : (p.risk < 55 ? '#fbbf24' : '#f87171');
     L.circleMarker([p.lat, p.lon], { radius: 6, color: col, fillOpacity: 0.85 })
       .bindPopup(`Time: ${p.t}s | Event: ${p.event}<br>Speed: ${p.spd} km/h | Brake: ${p.brk}g | Turn: ${p.lat_g}g<br>Score: ${p.score}`).addTo(leafletMap);
   });
@@ -915,7 +945,6 @@ def live_predict():
     ctx_mult = 1.0 + 0.35 * np.tanh(speed_excess / 15.0) + 0.45 * np.tanh(curvature * 25.0)
     kin_risk = float(np.clip((100.0 * probs[idx_agg] + 40.0 * probs[idx_emg]) * ctx_mult, 0.0, 100.0))
 
-    # --- EYE / IRIS DROWSINESS RISK FUSION ---
     eye = data.get("eye", {})
     cam_active = bool(eye.get("camera_active", False))
     eye_state = str(eye.get("eye_state", "OFF"))
@@ -932,7 +961,6 @@ def live_predict():
         else:
             eye_risk = float(np.clip(60.0 * perclos, 0.0, 18.0))
 
-    # Combined hazard fusion preserving previous kinematic scoring when camera is off
     combined_raw_risk = float(np.clip(
         max(kin_risk, eye_risk) + 0.25 * min(kin_risk, eye_risk),
         0.0, 100.0
